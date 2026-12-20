@@ -667,7 +667,7 @@ function gMap(h,x,y,w,hh,ball,aimA,big){
  X.restore()}
 SC.golf={
  enter(){this.ph='menu';this.t=0;if(SD.playing)this.start('sd')},
- start(m,f=0){this.mode=m;this.list=m==='sd'?[2,3]:m===5?[0,1,2,3,8]:m==='one'?[f]:m==='from'?[0,1,2,3,4,5,6,7,8].slice(f):[0,1,2,3,4,5,6,7,8];this.hi=0;this.cards=[];this.load()},
+ start(m,f=0){this.mode=m;this.list=m==='sd'?[2,3]:m===5?[0,1,2,3,8]:m==='one'?[f]:m==='from'?[0,1,2,3,4,5,6,7,8].slice(f):[0,1,2,3,4,5,6,7,8];this.hi=0;this.cards=[];this.comeOn=0;this.club2=null;this.load()},
  load(){const i=this.list[this.hi],h=GH[i];gBuild(h,i);this.h=h;this.ball={x:0,z:0,y:gh(h,0,0),vx:0,vy:0,vz:0};this.prev={x:0,z:0};this.str=0;this.msg='';this.msgT=0;this.ph='intro';this.setup(true)},
  setup(snap){const h=this.h,b=this.ball;b.y=gh(h,b.x,b.z);this.lie=gLie(h,b.x,b.z);if(this.lie==='ob'||this.lie==='water')this.lie='rough';
   const D=Math.hypot(h.pin[0]-b.x,h.pin[1]-b.z),k=.82+me().s.power*.03;this.D=D;this.De=h.drop?Math.max(D*.5,D+(gDrop(h,h.pin[1])-gDrop(h,b.z))*3.3):D;
@@ -690,9 +690,9 @@ SC.golf={
  hit(e){const h=this.h,b=this.ball,s=me().s;this.prev={x:b.x,z:b.z};this.fyaw=this.aim;this.swT=.001;this.treeHit=false;this.lip=null;
   let p=this.pw;if(p>1){e+=(Math.random()-.5)*(p-1)*30;p=1+(p-1)*.5}
   this.e=e;
-  if(!this.putt&&Math.abs(e)>3.4){this.ph='stop';this.stopT=1.5;this.say('Swing and a miss!',1.5);beep(140,.25,'sawtooth',.06);return}
+  if(!this.putt&&Math.abs(e)>3.4){this.ph='stop';this.stopT=1.5;this.say('Swing and a miss!',1.5);if(me().n==='Morton')this.comeOn=1;beep(140,.25,'sawtooth',.06);return}
   this.str++;
-  if(!this.putt&&Math.abs(e)>2){const d=p*this.reach*(.12+Math.random()*.14),v=Math.sqrt(2*9*d),a=this.aim+e*2*PI/180;b.vx=Math.sin(a)*v;b.vz=Math.cos(a)*v;b.vy=0;b.roll=true;this.side=0;this.trail=[];this.ph='fly';this.say('Pea roller!',1.4);beep(160,.1,'triangle',.12);return}
+  if(!this.putt&&Math.abs(e)>2){const d=p*this.reach*(.12+Math.random()*.14),v=Math.sqrt(2*9*d),a=this.aim+e*2*PI/180;b.vx=Math.sin(a)*v;b.vz=Math.cos(a)*v;b.vy=0;b.roll=true;this.side=0;this.trail=[];this.ph='fly';this.say('Pea roller!',1.4);if(me().n==='Morton')this.comeOn=1;beep(160,.1,'triangle',.12);return}
   if(this.putt){const err=(Math.random()-.5)*(11-s.touch)*.008,d=p*this.reach,v=Math.sqrt(2*3*d),a=this.aim+err;b.vx=Math.sin(a)*v;b.vz=Math.cos(a)*v;b.vy=0;b.roll=true;this.side=0;this.ph='fly';SFX.putt();return}
   const c=this.club,tot=p*this.reach,carry=tot*c.cf,th=c.l*PI/180,v0=Math.sqrt(carry*GG/Math.sin(2*th)),a=this.aim+e*2.2*PI/180;
   this.rollT=tot*(1-c.cf);this.free=h.trees.some(t=>Math.hypot(t.x-b.x,t.z-b.z)<7);b.vx=Math.sin(a)*Math.cos(th)*v0;b.vz=Math.cos(a)*Math.cos(th)*v0;b.vy=Math.sin(th)*v0;b.roll=false;b.land=0;
@@ -819,7 +819,7 @@ SC.golf={
    else if(k==='golfer'){let sw=.25;const ph=this.ph;
     if(ph==='up')sw=.25-Math.min(1.1,this.m)*(this.putt?.5:2.6);else if(ph==='down')sw=.25-this.pw*(this.putt?.5:2.6);
     else if(this.swT>0){const u=this.swT;sw=u<.12?.25-this.pw*(this.putt?.5:2.6)*(1-u/.12):.25+Math.min(1,(u-.12)/.25)*(this.putt?.6:2.5)}
-    gGolfer(me(),sx,sy,s,sw)}}
+    gGolfer(me(),sx,sy,s,sw);this.gp=[sx,sy,s]}}
  },
  drawFetch(){const t=this.fetchT,c=me(),x0=20,y0=150,w=360,hh=300,G=y0+230,FX=200;
   X.save();X.beginPath();X.rect(x0,y0,w,hh);X.clip();
@@ -888,6 +888,13 @@ SC.golf={
    txt('Practice rounds don’t count for bests',200,672,12,'#e6f5de');return}
   const h=this.h;this.drawWorld();
   if(this.ph==='fetch')this.drawFetch();
+  // Morton blames the club before his next full shot after a swing and a miss or a pea roller
+  if(this.comeOn&&this.ph==='aim'&&!this.putt){this.comeOn=0;this.club2={t0:T}}
+  if(this.club2&&this.gp){const t=T-this.club2.t0;if(this.ph!=='aim'||t>2.4)this.club2=null;else{const[gx,gy,gs]=this.gp,k=gs*(1+((me().ht||1)-1)*.9),hx=gx+k*.1,hy=gy-k*1.78,a=Math.min(1,t/.12,(2.4-t)/.25);
+   X.globalAlpha=a;X.font='17px '+F.ui;const tw=X.measureText('Come on club').width+26,bh=36,bx=Math.min(W-tw-10,hx+k*.45),by=Math.max(70,hy-k*.5-bh);
+   X.fillStyle='#fff';X.strokeStyle='#2a0a10';X.lineWidth=2.5;X.lineJoin='round';
+   const tail=()=>{X.beginPath();X.moveTo(bx+10,by+bh-2);X.lineTo(hx+k*.22,hy-k*.2);X.lineTo(bx+26,by+bh-2);X.closePath()};
+   tail();X.fill();X.stroke();rr(bx,by,tw,bh,14);X.fill();X.stroke();tail();X.fill();txt('Come on club',bx+tw/2,by+bh/2+1,17,'#2a0a10');X.globalAlpha=1}}
   X.fillStyle='rgba(42,20,6,.88)';X.fillRect(0,0,W,62);backBtn();
   const tot=this.cards.reduce((a,c,i)=>a+c-GH[this.list[i]].par,0);
   txt('HOLE '+(this.list[this.hi]+1)+'  •  PAR '+h.par,108,22,17,'#ffd23f',F.ui,'left');txt(h.yd+' yds  •  '+h.n,108,44,13,'#fff',F.ui,'left');
