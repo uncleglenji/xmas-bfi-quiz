@@ -1,4 +1,4 @@
-# Xmas BFI Quiz
+# Denstone Sports
 
 A phone web game that works offline once it has been opened.
 

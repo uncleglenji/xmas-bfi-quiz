@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Xmas BFI Quiz</title>
+<title>Denstone Sports</title>
 <link href="fonts.css" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#120c1f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -14,7 +14,7 @@ canvas{display:block;touch-action:none}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Xmas Quiz">
+<meta name="apple-mobile-web-app-title" content="Denstone Sports">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 </head>
@@ -1957,16 +1957,18 @@ requestAnimationFrame(frame);
 </div>
 <script>
 {
- /* Password check. Not real security: it just keeps the game wrapped until friends work it out.
+ /* The game now opens straight on the title screen. The present only appears after the
+    top-left 5-tap shortcut wraps it up, and stays until the password is entered.
+    Password check. Not real security: it just keeps the game wrapped until friends work it out.
     The password is stored as a simple hash so it isn't readable in the page source.
     Capitals, spaces and punctuation are ignored. */
  const HASH='5a541754';
- const KEY='ds_unwrapped';
+ const KEY='ds_wrapped';
  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
  const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};
  const g=document.getElementById('gift'),form=g.querySelector('.panel'),inp=form.querySelector('input'),msg=form.querySelector('.msg');
- let unlocked=false;try{unlocked=localStorage.getItem(KEY)==='1'}catch(e){}
- if(unlocked)g.classList.add('gone');
+ let wrapped=false;try{wrapped=localStorage.getItem(KEY)==='1'}catch(e){}
+ if(!wrapped)g.classList.add('gone');
  // keep the game's keyboard shortcuts quiet while the present is showing
  const block=e=>{if(!g.classList.contains('gone'))e.stopPropagation()};
  addEventListener('keydown',block,true);addEventListener('keyup',block,true);
@@ -1984,13 +1986,13 @@ requestAnimationFrame(frame);
   if(!g.classList.contains('ask')){g.classList.add('ask');setTimeout(()=>inp.focus(),350)}});
  form.addEventListener('submit',e=>{e.preventDefault();
   if(fnv(norm(inp.value))===HASH){
-   inp.blur();msg.textContent='';g.classList.remove('shake');g.classList.add('open');window.dsStat&&dsStat('gift:open');try{localStorage.setItem(KEY,'1')}catch(e){}
+   inp.blur();msg.textContent='';g.classList.remove('shake');g.classList.add('open');window.dsStat&&dsStat('gift:open');try{localStorage.removeItem(KEY)}catch(e){}
    setTimeout(()=>g.classList.add('gone'),1700);
   }else{if(inp.value.trim()&&window.dsStat)dsStat('gift:wrong');msg.textContent=inp.value.trim()?nope():'Type a password first';shake();inp.select()}});
  // wrap it up again for showing it off: tap the very top-left corner 5 times quickly
  let taps=0,tt=0;addEventListener('pointerdown',e=>{if(e.clientX>90||e.clientY>90)return;
   const n=Date.now();taps=n-tt<700?taps+1:1;tt=n;
-  if(taps>=5){taps=0;window.dsStat&&dsStat('gift:rewrap');try{localStorage.removeItem(KEY)}catch(e){}
+  if(taps>=5){taps=0;window.dsStat&&dsStat('gift:rewrap');try{localStorage.setItem(KEY,'1')}catch(e){}
    g.classList.remove('open','ask','gone','shake');inp.value='';msg.textContent='';
    // restart the game underneath so unwrapping lands on the title screen (scores are kept)
    try{location.reload()}catch(e){}}},true);
